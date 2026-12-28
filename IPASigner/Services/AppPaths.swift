@@ -10,6 +10,7 @@ struct AppPaths {
 
     static let library = makeDirectory("Library")
     static let certificates = makeDirectory("Certificates")
+    static let profiles = makeDirectory("Profiles")
     static let signed = makeDirectory("Signed")
 
     static func makeDirectory(_ name: String) -> URL {
