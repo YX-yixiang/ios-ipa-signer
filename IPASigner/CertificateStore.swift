@@ -44,31 +44,27 @@ final class CertificateStore: ObservableObject {
             throw CertificateError.wrongPassword
         }
         guard let first = array.first,
-              let importedIdentity = first[kSecImportItemIdentity as String] as? SecIdentity else {
+              let identityValue = first[kSecImportItemIdentity as String] else {
             throw CertificateError.noIdentity
         }
 
+        // Security returns this dictionary value as a Core Foundation SecIdentity.
+        let importedIdentity = identityValue as! SecIdentity
         identity = importedIdentity
-        var certificate: SecCertificate?
-        SecIdentityCopyCertificate(importedIdentity, &certificate)
 
+        var certificate: SecCertificate?
+        let certificateStatus = SecIdentityCopyCertificate(importedIdentity, &certificate)
         var commonName: CFString?
-        if let certificate {
+        if certificateStatus == errSecSuccess, let certificate {
             SecCertificateCopyCommonName(certificate, &commonName)
         }
 
-        let expiry: Date? = {
-            guard let certificate,
-                  let values = SecCertificateCopyValues(certificate, nil, nil) as? [CFString: Any],
-                  let validity = values[kSecOIDX509V1ValidityNotAfter] as? [CFString: Any],
-                  let value = validity[kSecPropertyKeyValue] as? Date else { return nil }
-            return value
-        }()
-
+        // Certificate validity-date extraction is intentionally left unset here;
+        // the previous implementation used Security constants unavailable on iOS.
         summary = CertificateSummary(
             fileName: url.lastPathComponent,
             commonName: (commonName as String?) ?? "未命名证书",
-            expiry: expiry,
+            expiry: nil,
             fingerprintNote: "已导入到当前运行会话；私钥未写入普通文件"
         )
     }
