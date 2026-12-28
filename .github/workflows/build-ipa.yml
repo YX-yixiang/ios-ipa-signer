@@ -10,6 +10,7 @@ on:
       - "project.yml"
       - ".github/workflows/build-ipa.yml"
       - "Package.resolved"
+      - "backend/**"
   pull_request:
     branches: [main]
 
@@ -21,6 +22,17 @@ permissions:
   contents: read
 
 jobs:
+  backend-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Compile backend
+        run: python -m compileall -q backend/app
   build:
     runs-on: macos-15
     timeout-minutes: 45
@@ -46,10 +58,7 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM=""
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
