@@ -1,14 +1,13 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct CertificateImportView: View {
     @EnvironmentObject private var store: CertificateStore
     @Environment(\.dismiss) private var dismiss
     @State private var p12URL: URL?
     @State private var profileURL: URL?
+    @State private var choosingP12 = false
+    @State private var choosingProfile = false
     @State private var password = ""
-    @State private var importingP12 = false
-    @State private var importingProfile = false
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -16,22 +15,38 @@ struct CertificateImportView: View {
         NavigationStack {
             Form {
                 Section("签名证书") {
-                    Button { importingP12 = true } label: {
+                    Button { choosingP12 = true } label: {
                         fileRow(title: "选择 P12 证书", file: p12URL)
+                    }
+                    .sheet(isPresented: $choosingP12) {
+                        DocumentPicker(allowsMultipleSelection: false) { urls in
+                            p12URL = urls.first
+                            if let url = p12URL, url.pathExtension.lowercased() != "p12" {
+                                errorMessage = "请选择 .p12 证书文件。"
+                                p12URL = nil
+                            }
+                        }
                     }
                     SecureField("P12 密码", text: $password)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
                 Section("描述文件") {
-                    Button { importingProfile = true } label: {
+                    Button { choosingProfile = true } label: {
                         fileRow(title: "选择 MobileProvision", file: profileURL)
+                    }
+                    .sheet(isPresented: $choosingProfile) {
+                        DocumentPicker(allowsMultipleSelection: false) { urls in
+                            profileURL = urls.first
+                            if let url = profileURL, url.pathExtension.lowercased() != "mobileprovision" {
+                                errorMessage = "请选择 .mobileprovision 描述文件。"
+                                profileURL = nil
+                            }
+                        }
                     }
                 }
                 Section {
-                    Button {
-                        saveCertificate()
-                    } label: {
+                    Button { saveCertificate() } label: {
                         HStack {
                             Spacer()
                             if isSaving { ProgressView() } else { Text("验证并保存证书") }
@@ -46,12 +61,6 @@ struct CertificateImportView: View {
             .navigationTitle("添加证书")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("取消") { dismiss() } } }
-            .fileImporter(isPresented: $importingP12, allowedContentTypes: [UTType(filenameExtension: "p12") ?? .data]) { result in
-                switch result { case .success(let url): p12URL = url; case .failure(let error): errorMessage = error.localizedDescription }
-            }
-            .fileImporter(isPresented: $importingProfile, allowedContentTypes: [UTType(filenameExtension: "mobileprovision") ?? .data]) { result in
-                switch result { case .success(let url): profileURL = url; case .failure(let error): errorMessage = error.localizedDescription }
-            }
             .alert("证书导入失败", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
                 Button("好", role: .cancel) { errorMessage = nil }
             } message: { Text(errorMessage ?? "") }
