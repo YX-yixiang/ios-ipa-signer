@@ -67,7 +67,7 @@ struct CertificateImportView: View {
             }
             Spacer()
             Image(systemName: file == nil ? "doc.badge.plus" : "checkmark.circle.fill")
-                .foregroundStyle(file == nil ? .secondary : .green)
+                .foregroundColor(file == nil ? .secondary : .green)
         }
     }
 
