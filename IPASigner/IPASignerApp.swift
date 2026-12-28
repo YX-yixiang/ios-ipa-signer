@@ -10,7 +10,7 @@ struct IPASignerApp: App {
             RootTabView()
                 .environmentObject(library)
                 .environmentObject(certificates)
-                .preferredColorScheme(.dark)
+                // No forced color scheme: follow the iPhone's current appearance.
         }
     }
 }
