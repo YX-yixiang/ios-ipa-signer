@@ -1,32 +1,31 @@
-# IPA Signer 私有后台（第一阶段）
+# IPA Signer 私有后台
 
-此目录是独立后台服务，不参与 iOS App 的本地 IPA 导入、文件管理、证书管理或签名流程。后台不可用时，这些本地能力应继续工作。
+后台域名预留为 `https://sign.yixsc.cn`。后台与 iOS App 本地核心功能解耦：后台不可用时，IPA 导入、文件管理、证书管理、UDID 获取和本地签名均应继续工作。
 
-## 当前包含
-- 健康检查：`GET /health`
-- App 版本查询：`GET /api/v1/app/version`
-- 管理员发布版本：`PUT /api/v1/admin/release`
-- 创建 UDID Profile Service 会话：`POST /api/v1/udid/sessions`
-- 获取临时 mobileconfig：`GET /api/v1/udid/profile/{session_id}.mobileconfig`
-- 设备回传入口：`POST /api/v1/udid/callback/{session_id}`
-- 私有设备记录查询：`GET /api/v1/admin/udid/sessions`
+## 当前接口
+- `GET /health`：服务健康检查。
+- `GET /api/v1/app/version`：公开版本信息。
+- `GET /api/v1/app/announcements`：公开更新公告。
+- `PUT /api/v1/admin/release`：管理员发布版本。
+- `POST /api/v1/admin/announcements`：管理员发布公告。
+- `GET /api/v1/admin/announcements`：管理员查看公告。
+- `DELETE /api/v1/admin/announcements/{id}`：管理员删除公告。
 
-## 安全边界
-- 所有管理 API 使用 `Authorization: Bearer <ADMIN_TOKEN>`。
-- UDID 会话一次性使用，默认 10 分钟过期，并通过随机 Challenge 绑定回传。
-- 回传内容必须是设备签名的 CMS/PKCS#7 DER 数据；服务端使用配置的 Apple Device CA 信任链验证签名后才接受 UDID。
-- UDID 属于设备标识信息，只用于本人设备登记；不提供公开注册和公开设备查询。
-- Profile Service 描述文件必须由服务器证书签名，并通过 HTTPS 交付。
-- App 端不得把后台设为本地签名的前置依赖。
+管理接口使用 `Authorization: Bearer <ADMIN_TOKEN>`。版本下载地址必须使用 HTTPS。
 
-## 部署准备
-CentOS 7 已停止官方维护。此服务以 Docker 容器隔离应用运行时，但容器不能消除宿主机操作系统未获安全更新的风险。生产部署前建议迁移到 AlmaLinux 9 / Rocky Linux 9，或至少把后台放在独立、受限的实例中，不与现有网站容器共用端口和数据目录。
+## 部署
+1. 将 `sign.yixsc.cn` 的 DNS A/AAAA 记录指向准备部署后台的服务器。
+2. 复制 `.env.example` 为 `.env`，设置高强度随机 `ADMIN_TOKEN`。
+3. 使用 Docker Compose 启动 API：`docker compose up -d --build`。
+4. 在服务器现有 Caddy/Nginx 中为 `sign.yixsc.cn` 配置 HTTPS，并反向代理到 `127.0.0.1:8000`。本 compose 仅绑定回环地址，不会占用公网端口。
+5. 验证 `https://sign.yixsc.cn/health` 与版本/公告接口。
 
-1. 复制 `.env.example` 为 `.env`，设置 HTTPS 域名和高强度随机管理员密钥。
-2. 创建 `secrets/` 并准备：
-   - `profile-sign.crt` / `profile-sign.key`：用于签署 mobileconfig 的服务端身份凭据。
-   - `apple-device-ca.pem`：用于验证设备 CMS 签名的 Apple Device CA 信任链。
-3. 由 Caddy/Nginx 在宿主机终止 HTTPS，并仅反向代理到容器的 8000 端口。不要把 8000 直接暴露公网。
-4. 执行 `docker compose up -d --build`。
+## 安全与边界
+- 不在后台保存 IPA、P12、证书密码或设备 UDID。
+- App 本地签名不上传 IPA 或证书。
+- UDID 方案是 App 本机 Profile Service 回环流程，不调用此后台；该流程仍需 iPhone 真机验证。
+- 不建议把服务部署在已停止安全维护的 CentOS 7 主机上。优先使用受支持的 Ubuntu LTS、Rocky Linux 或 AlmaLinux 主机。
+- 这是个人使用的基础后台 API，尚未包含可视化管理面板、账号体系、推送通知服务或生产级监控。
 
-> 注意：这是后端第一阶段代码骨架。正式连接 iOS App 前，必须用真实 iPhone 完成 Profile Service 端到端验证，尤其验证 Apple 设备证书链、CMS 编码及 iOS 对签名响应的接受情况。不能仅凭服务健康检查就宣称 UDID 功能已上线。
+## 扩展约定
+API 使用 `/api/v1` 版本前缀；后续新增用户、设备、云端配置等模块时独立增加路由和数据表，不将本地签名流程改为依赖服务器。
