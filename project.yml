@@ -56,3 +56,4 @@ schemes:
     build:
       targets:
         IPASigner: all
+# CI trigger: verify the Info.plist path fix.
