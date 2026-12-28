@@ -23,7 +23,7 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: IPASigner
+      - IPASigner
     info:
       properties:
         CFBundleDisplayName: IPA签名工具
