@@ -25,6 +25,7 @@ targets:
     sources:
       - IPASigner
     info:
+      path: Config/Info.plist
       properties:
         CFBundleDisplayName: IPA签名工具
         UILaunchScreen: {}
