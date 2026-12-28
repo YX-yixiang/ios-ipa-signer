@@ -1,6 +1,6 @@
 name: IPASigner
 options:
-  bundleIdPrefix: com.yxy6666
+  bundleIdPrefix: com.yxdz
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
@@ -29,6 +29,11 @@ targets:
       properties:
         CFBundleDisplayName: IPA签名工具
         UILaunchScreen: {}
+        UILaunchScreen_Generation: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.yxdz.sign
+            CFBundleURLSchemes:
+              - ipasigner
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIFileSharingEnabled: true
@@ -42,7 +47,7 @@ targets:
         NSFaceIDUsageDescription: 用于保护本机保存的签名凭据。
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.yxy6666.IPASigner
+        PRODUCT_BUNDLE_IDENTIFIER: com.yxdz.sign
         PRODUCT_NAME: IPASigner
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_STRICT_CONCURRENCY: targeted
@@ -56,4 +61,3 @@ schemes:
     build:
       targets:
         IPASigner: all
-# CI trigger: verify the Info.plist path fix.
