@@ -35,7 +35,7 @@ struct FilesView: View {
                         DisclosureGroup {
                             let items = contents[folder.id] ?? []
                             if items.isEmpty {
-                                ContentUnavailableView("文件夹为空", systemImage: "folder")
+                                Label("文件夹为空", systemImage: "folder").foregroundStyle(.secondary).padding(.vertical, 8)
                                     .listRowSeparator(.hidden)
                             } else {
                                 ForEach(items) { item in
