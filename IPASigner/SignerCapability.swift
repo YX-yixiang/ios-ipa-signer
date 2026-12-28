@@ -26,7 +26,10 @@ protocol LocalInstallationEngine {
 enum SignerError: LocalizedError {
     case unavailable(String)
     var errorDescription: String? {
-        if case .unavailable(let reason) = self { return reason }
+        if case .unavailable(let reason) = self {
+            return reason
+        }
+        return nil
     }
 }
 
