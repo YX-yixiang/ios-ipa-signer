@@ -6,6 +6,7 @@ on:
     branches: [v2-source, main]
     paths:
       - "IPASigner/**"
+      - "scripts/**"
       - "project.yml"
       - ".github/workflows/build-ipa.yml"
       - "Package.resolved"
@@ -29,6 +30,8 @@ jobs:
         run: xcodebuild -version
       - name: Install XcodeGen
         run: brew install xcodegen
+      - name: Generate app icon
+        run: swift scripts/generate_app_icon.swift
       - name: Generate project
         run: xcodegen generate
       - name: Resolve packages
