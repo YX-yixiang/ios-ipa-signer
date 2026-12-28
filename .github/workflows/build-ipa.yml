@@ -12,6 +12,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ios-ipa-signer-\u0024{{ github.workflow }}-\u0024{{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
