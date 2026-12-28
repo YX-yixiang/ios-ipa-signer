@@ -1,13 +1,13 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct AppsView: View {
     @EnvironmentObject private var library: AppLibraryStore
-    @State private var importing = false
+    @State private var showingPicker = false
     @State private var selectedApp: IPARecord?
+    @State private var isImporting = false
     @State private var alertTitle = "操作失败"
     @State private var alertMessage: String?
-    
+
     var body: some View {
         NavigationStack {
             Group {
@@ -17,10 +17,10 @@ struct AppsView: View {
                             .font(.system(size: 46))
                             .foregroundStyle(.secondary)
                         Text("还没有 IPA").font(.title3.weight(.semibold))
-                        Text("选择 IPA 后会复制到本机应用库，之后可以随时查看和签名。")
+                        Text("选择 IPA 文件后，点击右上角“选取”完成导入。导入成功后会复制到本机应用库。")
                             .font(.subheadline).foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
-                        Button("导入 IPA") { importing = true }
+                        Button("选择 IPA 文件") { showingPicker = true }
                             .buttonStyle(.borderedProminent)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -59,27 +59,16 @@ struct AppsView: View {
             .navigationTitle("IPA 签名工具")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { importing = true } label: { Image(systemName: "plus") }
-                        .accessibilityLabel("导入 IPA")
+                    Button { showingPicker = true } label: {
+                        if isImporting { ProgressView() } else { Image(systemName: "plus") }
+                    }
+                    .disabled(isImporting)
+                    .accessibilityLabel("导入 IPA")
                 }
             }
-            .fileImporter(
-                isPresented: $importing,
-                allowedContentTypes: [UTType(filenameExtension: "ipa") ?? .data],
-                allowsMultipleSelection: true
-            ) { result in
-                do {
-                    let urls = try result.get()
-                    var importedCount = 0
-                    for url in urls {
-                        try library.importIPA(from: url)
-                        importedCount += 1
-                    }
-                    alertTitle = "导入完成"
-                    alertMessage = "成功导入 \(importedCount) 个 IPA，文件已保存到本机应用库。"
-                } catch {
-                    alertTitle = "导入失败"
-                    alertMessage = error.localizedDescription
+            .sheet(isPresented: $showingPicker) {
+                DocumentPicker(allowsMultipleSelection: true) { urls in
+                    importFiles(urls)
                 }
             }
             .sheet(item: $selectedApp) { app in
@@ -91,6 +80,33 @@ struct AppsView: View {
             )) {
                 Button("好", role: .cancel) { alertMessage = nil }
             } message: { Text(alertMessage ?? "") }
+        }
+    }
+
+    private func importFiles(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        isImporting = true
+        var imported = 0
+        var failures: [String] = []
+        for url in urls {
+            guard url.pathExtension.lowercased() == "ipa" else {
+                failures.append("\(url.lastPathComponent)：不是 IPA 文件")
+                continue
+            }
+            do {
+                try library.importIPA(from: url)
+                imported += 1
+            } catch {
+                failures.append("\(url.lastPathComponent)：\(error.localizedDescription)")
+            }
+        }
+        isImporting = false
+        if failures.isEmpty {
+            alertTitle = "导入成功"
+            alertMessage = "已成功导入 \(imported) 个 IPA，文件已复制到本机应用库。"
+        } else {
+            alertTitle = imported > 0 ? "部分导入成功" : "导入失败"
+            alertMessage = (imported > 0 ? "成功导入 \(imported) 个文件。\n" : "") + failures.joined(separator: "\n")
         }
     }
 }
