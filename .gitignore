@@ -1,4 +1,6 @@
 .DS_Store
-DerivedData/
 .build/
+DerivedData/
 *.xcuserstate
+xcuserdata/
+*.ipa
