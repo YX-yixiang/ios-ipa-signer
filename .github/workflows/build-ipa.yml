@@ -34,7 +34,7 @@ jobs:
       - name: Compile backend
         run: python -m compileall -q backend/app
   build:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
