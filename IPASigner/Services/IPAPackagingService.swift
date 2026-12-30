@@ -52,8 +52,12 @@ enum IPAPackagingService {
         let updatedData = try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)
         try updatedData.write(to: infoURL, options: .atomic)
 
+        let safeName = cleanedName
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+            .replacingOccurrences(of: "\\0", with: "")
         let outputURL = AppPaths.signed.appendingPathComponent(
-            "\(ipaURL.deletingPathExtension().lastPathComponent)-\(cleanedName)-unsigned-\(Int(Date().timeIntervalSince1970)).ipa"
+            "\(ipaURL.deletingPathExtension().lastPathComponent)-\(safeName)-unsigned-\(Int(Date().timeIntervalSince1970)).ipa"
         )
         try manager.zipItem(
             at: unpackedDirectory,
