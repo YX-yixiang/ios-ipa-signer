@@ -5,11 +5,13 @@ struct SigningView: View {
     let ipaURL: URL
     @EnvironmentObject private var store: CertificateStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var selectedCertificateID: UUID?
     @State private var isSigning = false
     @State private var outputURL: URL?
     @State private var resultMessage: String?
     @State private var errorMessage: String?
+    @State private var manifestURLText = ""
 
     private var selectedCertificate: CertificateRecord? {
         store.certificates.first { $0.id == selectedCertificateID } ?? store.certificates.first
@@ -21,6 +23,7 @@ struct SigningView: View {
                 Section("待签名应用") {
                     LabeledContent("应用", value: app.displayName)
                     LabeledContent("Bundle ID", value: app.bundleIdentifier)
+                    LabeledContent("版本", value: "\(app.version) (\(app.build))")
                 }
                 Section("签名证书") {
                     Picker("证书", selection: $selectedCertificateID) {
@@ -59,6 +62,21 @@ struct SigningView: View {
                             }
                         }
                     }
+                    Section("系统安装") {
+                        TextField("HTTPS manifest.plist 地址", text: $manifestURLText)
+                            .textInputAutocapitalization(.never)
+                            .keyboardType(.URL)
+                            .autocorrectionDisabled()
+                        Button {
+                            openSystemInstaller()
+                        } label: {
+                            Label("调用 iOS 系统安装", systemImage: "arrow.down.app")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .disabled(!isValidManifestURL)
+                    } footer: {
+                        Text("需要先把签名后的 IPA 和安装 manifest 托管到支持 HTTPS 的网站，再填写 manifest.plist 地址。iOS 会接管后续安装；仅凭 App 沙盒中的本地 IPA，第三方 App 不能直接静默安装。")
+                    }
                 }
             }
             .navigationTitle("IPA 重签名")
@@ -69,6 +87,31 @@ struct SigningView: View {
                 Button("好", role: .cancel) { errorMessage = nil }
             } message: { Text(errorMessage ?? "") }
         }
+    }
+
+    private var isValidManifestURL: Bool {
+        guard let url = URL(string: manifestURLText.trimmingCharacters(in: .whitespacesAndNewlines)),
+              url.scheme?.lowercased() == "https",
+              url.host != nil else { return false }
+        return true
+    }
+
+    private func openSystemInstaller() {
+        guard isValidManifestURL else {
+            errorMessage = "请输入有效的 HTTPS manifest.plist 地址。"
+            return
+        }
+        var components = URLComponents()
+        components.scheme = "itms-services"
+        components.queryItems = [
+            URLQueryItem(name: "action", value: "download-manifest"),
+            URLQueryItem(name: "url", value: manifestURLText.trimmingCharacters(in: .whitespacesAndNewlines))
+        ]
+        guard let installURL = components.url else {
+            errorMessage = "无法生成系统安装地址。"
+            return
+        }
+        openURL(installURL)
     }
 
     private func startSigning() {
