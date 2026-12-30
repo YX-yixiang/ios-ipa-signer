@@ -62,7 +62,8 @@ struct SigningView: View {
                             }
                         }
                     }
-                    Section("系统安装") {
+                    Section {
+                        TextField("HTTPS manifest.plist 地址", text: $manifestURLText)
                         TextField("HTTPS manifest.plist 地址", text: $manifestURLText)
                             .textInputAutocapitalization(.never)
                             .keyboardType(.URL)
@@ -74,6 +75,8 @@ struct SigningView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .disabled(!isValidManifestURL)
+                    } header: {
+                        Text("系统安装")
                     } footer: {
                         Text("需要先把签名后的 IPA 和安装 manifest 托管到支持 HTTPS 的网站，再填写 manifest.plist 地址。iOS 会接管后续安装；仅凭 App 沙盒中的本地 IPA，第三方 App 不能直接静默安装。")
                     }
