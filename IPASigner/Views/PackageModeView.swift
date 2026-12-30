@@ -16,11 +16,14 @@ struct PackageModeView: View {
         Form {
             Section("选择 IPA") {
                 if library.apps.isEmpty {
-                    ContentUnavailableView(
-                        "应用库为空",
-                        systemImage: "shippingbox",
-                        description: Text("请先在应用库导入一个 IPA 文件。")
-                    )
+                    VStack(spacing: 10) {
+                        Image(systemName: "shippingbox").font(.largeTitle).foregroundStyle(.secondary)
+                        Text("应用库为空").font(.headline)
+                        Text("请先在应用库导入一个 IPA 文件。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
                 } else {
                     Picker("源应用", selection: $selectedAppID) {
                         Text("请选择").tag(Optional<UUID>.none)
@@ -100,12 +103,13 @@ struct PackageModeView: View {
     private func startPackaging() {
         guard let app = selectedApp else { return }
         let sourceURL = library.fileURL(for: app)
+        let requestedName = displayName
         isPackaging = true
         outputURL = nil
         Task {
             do {
                 let result = try await Task.detached(priority: .userInitiated) {
-                    try IPAPackagingService.package(ipaURL: sourceURL, displayName: displayName)
+                    try IPAPackagingService.package(ipaURL: sourceURL, displayName: requestedName)
                 }.value
                 outputURL = result
             } catch {
