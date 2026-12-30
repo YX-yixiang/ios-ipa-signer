@@ -36,6 +36,15 @@ struct WorkbenchView: View {
                             )
                         }
                         NavigationLink {
+                            PackageModeView()
+                        } label: {
+                            actionRow(
+                                title: "做包模式",
+                                subtitle: "修改应用桌面名称并重新生成未签名 IPA",
+                                icon: "shippingbox"
+                            )
+                        }
+                        NavigationLink {
                             CertificatesView()
                         } label: {
                             actionRow(
