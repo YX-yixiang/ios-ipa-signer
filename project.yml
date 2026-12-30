@@ -27,7 +27,7 @@ targets:
     info:
       path: Config/Info.plist
       properties:
-        CFBundleDisplayName: IPA签名工具
+        CFBundleDisplayName: 芒果签
         UILaunchScreen: {}
         UILaunchScreen_Generation: true
         CFBundleURLTypes:
