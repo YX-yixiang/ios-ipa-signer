@@ -27,13 +27,13 @@ targets:
     info:
       path: Config/Info.plist
       properties:
-        CFBundleDisplayName: 芒果签
+        CFBundleDisplayName: 艺祥签
         UILaunchScreen: {}
         UILaunchScreen_Generation: true
         CFBundleURLTypes:
           - CFBundleURLName: com.yxdz.sign
             CFBundleURLSchemes:
-              - ipasigner
+              - yixiangsign
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIFileSharingEnabled: true
