@@ -12,13 +12,15 @@ struct AppsView: View {
         NavigationStack {
             Group {
                 if library.apps.isEmpty {
-                    ContentUnavailableView {
-                        Label("应用库为空", systemImage: "app.dashed")
-                    } description: {
+                    VStack(spacing: 14) {
+                        Image(systemName: "app.dashed").font(.system(size: 44)).foregroundStyle(.secondary)
+                        Text("应用库为空").font(.title3.weight(.semibold))
                         Text("从文件导入 IPA，或在软件源中下载应用。导入后会自动读取应用名称、Bundle ID 和版本参数。")
-                    } actions: {
+                            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         Button("导入 IPA") { showingPicker = true }.buttonStyle(.borderedProminent)
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding()
                 } else {
                     List {
                         ForEach(library.apps) { app in
