@@ -5,33 +5,24 @@ import SwiftUI
 final class AppLibraryStore: ObservableObject {
     @Published private(set) var apps: [IPARecord] = []
     @Published var lastError: String?
-
     private let indexURL = AppPaths.root.appendingPathComponent("library.json")
 
     init() { load() }
-
-    func fileURL(for record: IPARecord) -> URL {
-        AppPaths.library.appendingPathComponent(record.storedFileName)
-    }
+    func fileURL(for record: IPARecord) -> URL { AppPaths.library.appendingPathComponent(record.storedFileName) }
 
     func importIPA(from sourceURL: URL) throws {
         let storedName = "\(UUID().uuidString).ipa"
         let destination = AppPaths.library.appendingPathComponent(storedName)
         try FileImportService.copy(from: sourceURL, to: destination)
-
         do {
             let inspection = try IPAInspector.inspect(destination)
             let values = try destination.resourceValues(forKeys: [.fileSizeKey])
             let record = IPARecord(
-                id: UUID(),
-                fileName: sourceURL.lastPathComponent,
-                storedFileName: storedName,
-                displayName: inspection.displayName,
-                bundleIdentifier: inspection.bundleIdentifier,
-                version: inspection.version,
-                build: inspection.build,
-                fileSize: Int64(values.fileSize ?? 0),
-                importedAt: Date()
+                id: UUID(), fileName: sourceURL.lastPathComponent, storedFileName: storedName,
+                displayName: inspection.displayName, bundleIdentifier: inspection.bundleIdentifier,
+                version: inspection.version, build: inspection.build, fileSize: Int64(values.fileSize ?? 0),
+                importedAt: Date(), executable: inspection.executable, minimumOSVersion: inspection.minimumOSVersion,
+                platform: inspection.platform, deviceFamilies: inspection.deviceFamilies, packageType: inspection.packageType
             )
             apps.insert(record, at: 0)
             try save()
@@ -54,7 +45,6 @@ final class AppLibraryStore: ObservableObject {
     }
 
     private func save() throws {
-        let data = try JSONEncoder().encode(apps)
-        try data.write(to: indexURL, options: .atomic)
+        try JSONEncoder().encode(apps).write(to: indexURL, options: .atomic)
     }
 }
