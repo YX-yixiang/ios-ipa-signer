@@ -13,7 +13,14 @@ struct SoftwareSourcesView: View {
         NavigationStack {
             List {
                 if store.sources.isEmpty {
-                    ContentUnavailableView("还没有软件源", systemImage: "shippingbox", description: Text("点击右上角添加，导入兼容的 HTTPS JSON 软件源，即可浏览并下载 IPA。"))
+                    VStack(spacing: 14) {
+                        Image(systemName: "shippingbox").font(.system(size: 46)).foregroundStyle(.secondary)
+                        Text("还没有软件源").font(.title3.weight(.semibold))
+                        Text("点击右上角添加，导入兼容的 HTTPS JSON 软件源，即可浏览并下载 IPA。")
+                            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding()
                 }
                 ForEach(store.sources) { source in
                     Section {
