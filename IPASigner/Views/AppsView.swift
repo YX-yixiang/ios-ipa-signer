@@ -12,26 +12,20 @@ struct AppsView: View {
         NavigationStack {
             Group {
                 if library.apps.isEmpty {
-                    VStack(spacing: 14) {
-                        Image(systemName: "shippingbox")
-                            .font(.system(size: 46))
-                            .foregroundStyle(.secondary)
-                        Text("还没有 IPA").font(.title3.weight(.semibold))
-                        Text("选择 IPA 文件后，点击右上角“选取”完成导入。导入成功后会复制到本机应用库。")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                        Button("选择 IPA 文件") { showingPicker = true }
-                            .buttonStyle(.borderedProminent)
+                    ContentUnavailableView {
+                        Label("应用库为空", systemImage: "app.dashed")
+                    } description: {
+                        Text("从文件导入 IPA，或在软件源中下载应用。导入后会自动读取应用名称、Bundle ID 和版本参数。")
+                    } actions: {
+                        Button("导入 IPA") { showingPicker = true }.buttonStyle(.borderedProminent)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding()
                 } else {
                     List {
                         ForEach(library.apps) { app in
                             Button { selectedApp = app } label: {
                                 HStack(spacing: 12) {
-                                    Image(systemName: "app.dashed")
-                                        .font(.system(size: 30))
+                                    Image(systemName: "app.fill")
+                                        .font(.system(size: 25))
                                         .foregroundStyle(.tint)
                                         .frame(width: 48, height: 48)
                                         .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
@@ -56,28 +50,20 @@ struct AppsView: View {
                     .listStyle(.insetGrouped)
                 }
             }
-            .navigationTitle("IPA 签名工具")
+            .navigationTitle("应用库")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showingPicker = true } label: {
                         if isImporting { ProgressView() } else { Image(systemName: "plus") }
                     }
                     .disabled(isImporting)
-                    .accessibilityLabel("导入 IPA")
                 }
             }
             .sheet(isPresented: $showingPicker) {
-                DocumentPicker(allowsMultipleSelection: true) { urls in
-                    importFiles(urls)
-                }
+                DocumentPicker(allowsMultipleSelection: true) { urls in importFiles(urls) }
             }
-            .sheet(item: $selectedApp) { app in
-                AppDetailView(app: app)
-            }
-            .alert(alertTitle, isPresented: Binding(
-                get: { alertMessage != nil },
-                set: { if !$0 { alertMessage = nil } }
-            )) {
+            .sheet(item: $selectedApp) { app in AppDetailView(app: app) }
+            .alert(alertTitle, isPresented: Binding(get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } })) {
                 Button("好", role: .cancel) { alertMessage = nil }
             } message: { Text(alertMessage ?? "") }
         }
@@ -93,20 +79,11 @@ struct AppsView: View {
                 failures.append("\(url.lastPathComponent)：不是 IPA 文件")
                 continue
             }
-            do {
-                try library.importIPA(from: url)
-                imported += 1
-            } catch {
-                failures.append("\(url.lastPathComponent)：\(error.localizedDescription)")
-            }
+            do { try library.importIPA(from: url); imported += 1 }
+            catch { failures.append("\(url.lastPathComponent)：\(error.localizedDescription)") }
         }
         isImporting = false
-        if failures.isEmpty {
-            alertTitle = "导入成功"
-            alertMessage = "已成功导入 \(imported) 个 IPA，文件已复制到本机应用库。"
-        } else {
-            alertTitle = imported > 0 ? "部分导入成功" : "导入失败"
-            alertMessage = (imported > 0 ? "成功导入 \(imported) 个文件。\n" : "") + failures.joined(separator: "\n")
-        }
+        alertTitle = failures.isEmpty ? "导入成功" : (imported > 0 ? "部分导入成功" : "导入失败")
+        alertMessage = (imported > 0 ? "成功导入 \(imported) 个 IPA。\n" : "") + failures.joined(separator: "\n")
     }
 }
