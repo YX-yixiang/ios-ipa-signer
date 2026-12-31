@@ -3,8 +3,8 @@ import SwiftUI
 struct RootTabView: View {
     var body: some View {
         TabView {
-            WorkbenchView()
-                .tabItem { Label("工作台", systemImage: "square.grid.2x2.fill") }
+            SoftwareSourcesView()
+                .tabItem { Label("软件源", systemImage: "shippingbox") }
             AppsView()
                 .tabItem { Label("应用库", systemImage: "app") }
             FilesView()
