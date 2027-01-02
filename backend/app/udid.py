@@ -59,16 +59,21 @@ def verify_device_cms(body: bytes) -> bytes:
     with tempfile.TemporaryDirectory(prefix="udid-") as temp:
         source = Path(temp) / "signed.cms"
         output = Path(temp) / "signed.plist"
+        signer = Path(temp) / "device-signer.pem"
         source.write_bytes(body)
         args = ["openssl", "cms", "-verify", "-binary", "-inform", "DER",
                 "-in", str(source), "-CAfile", str(ROOT_CA), "-no_check_time",
-                "-purpose", "any", "-out", str(output)]
+                "-purpose", "any", "-signer", str(signer), "-out", str(output)]
         try:
             result = subprocess.run(args, capture_output=True, timeout=12, check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise HTTPException(503, "设备签名验证服务不可用") from exc
-        if result.returncode != 0 or not output.is_file():
+        if result.returncode != 0 or not output.is_file() or not signer.is_file():
             raise HTTPException(400, "设备签名或 Apple 证书链验证失败")
+        issuer = subprocess.run(["openssl", "x509", "-in", str(signer), "-noout", "-issuer"],
+                                capture_output=True, text=True, timeout=5, check=False)
+        if issuer.returncode != 0 or "Apple iPhone Device CA" not in issuer.stdout:
+            raise HTTPException(403, "签名者不是 Apple iPhone Device CA 颁发的设备证书")
         return output.read_bytes()
 
 
