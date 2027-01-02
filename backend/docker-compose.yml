@@ -9,8 +9,12 @@ services:
       DATABASE_PATH: /data/app.db
       ADMIN_TOKEN: ${ADMIN_TOKEN}
       APP_VERSION: ${APP_VERSION:-1.0.0}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://sign.yixsc.cn}
+      APPLE_ROOT_CA_PATH: /certs/AppleRootCA.pem
+      UDID_SESSION_TTL_SECONDS: ${UDID_SESSION_TTL_SECONDS:-600}
     volumes:
       - ./data:/data
+      - ./certs:/certs:ro
     ports:
       - "127.0.0.1:8000:8000"
     security_opt:
