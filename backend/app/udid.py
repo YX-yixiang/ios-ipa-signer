@@ -18,6 +18,8 @@ router = APIRouter()
 DB_PATH = Path(os.getenv("DATABASE_PATH", "/data/app.db"))
 BASE_URL = os.getenv("PUBLIC_BASE_URL", "https://sign.yixsc.cn").rstrip("/")
 ROOT_CA = Path(os.getenv("APPLE_ROOT_CA_PATH", "/certs/AppleRootCA.pem"))
+SIGNING_CERT = Path(os.getenv("PROFILE_SIGNING_CERT_PATH", "/certs/ProfileService.crt"))
+SIGNING_KEY = Path(os.getenv("PROFILE_SIGNING_KEY_PATH", "/certs/ProfileService.key"))
 TTL = max(120, min(int(os.getenv("UDID_SESSION_TTL_SECONDS", "600")), 1800))
 
 
@@ -70,6 +72,26 @@ def verify_device_cms(body: bytes) -> bytes:
         return output.read_bytes()
 
 
+
+def sign_profile(profile_data: bytes) -> bytes:
+    if not SIGNING_CERT.is_file() or not SIGNING_KEY.is_file():
+        raise HTTPException(503, "后台未配置 Profile Service 签名证书和私钥")
+    with tempfile.TemporaryDirectory(prefix="profile-sign-") as temp:
+        source = Path(temp) / "profile.plist"
+        output = Path(temp) / "profile.der"
+        source.write_bytes(profile_data)
+        args = ["openssl", "cms", "-sign", "-binary", "-in", str(source),
+                "-signer", str(SIGNING_CERT), "-inkey", str(SIGNING_KEY),
+                "-outform", "DER", "-nodetach", "-out", str(output)]
+        try:
+            result = subprocess.run(args, capture_output=True, timeout=12, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise HTTPException(503, "Profile Service 签名服务不可用") from exc
+        if result.returncode != 0 or not output.is_file():
+            raise HTTPException(503, "无法生成签名描述文件")
+        return output.read_bytes()
+
+
 @router.post("/api/v1/device/udid/sessions")
 def create_session():
     if not BASE_URL.startswith("https://"):
@@ -98,7 +120,7 @@ def get_profile(session_id: str, token: str):
         "PayloadIdentifier": "com.yxdz.sign.profile-service",
         "PayloadUUID": str(uuid.uuid4()).upper(), "PayloadVersion": 1, "PayloadType": "Profile Service",
     }
-    return Response(xml_plist(profile), media_type="application/x-apple-aspen-config",
+    return Response(sign_profile(xml_plist(profile)), media_type="application/x-apple-aspen-config",
                     headers={"Content-Disposition": 'attachment; filename="Yixiang-UDID.mobileconfig"',
                              "Cache-Control": "no-store"})
 
@@ -133,7 +155,7 @@ async def receive_profile(session_id: str, token: str, request: Request):
     done = {"PayloadContent": [], "PayloadDisplayName": "艺祥签设备识别完成",
             "PayloadOrganization": "艺祥签", "PayloadIdentifier": f"com.yxdz.sign.udid-result.{session_id}",
             "PayloadUUID": str(uuid.uuid4()).upper(), "PayloadVersion": 1, "PayloadType": "Configuration"}
-    return Response(xml_plist(done), media_type="application/x-apple-aspen-config",
+    return Response(sign_profile(xml_plist(done)), media_type="application/x-apple-aspen-config",
                     headers={"Cache-Control": "no-store"})
 
 
