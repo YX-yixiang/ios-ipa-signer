@@ -4,3 +4,9 @@ DerivedData/
 *.xcuserstate
 xcuserdata/
 *.ipa
+
+# Backend secrets, local database, and Apple trust/signing material
+backend/.env
+backend/data/
+backend/certs/*
+!backend/certs/README.md
