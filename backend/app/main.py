@@ -10,6 +10,8 @@ from typing import Any
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, HttpUrl
 
+from .udid import init_udid_table, router as udid_router
+
 APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
 DATABASE_PATH = Path(os.getenv("DATABASE_PATH", "/data/app.db"))
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
@@ -103,3 +105,6 @@ def delete_announcement(item_id: int) -> dict[str, str]:
         raise HTTPException(status_code=404, detail="公告不存在")
     return {"status": "deleted"}
 
+
+
+app.include_router(udid_router)
