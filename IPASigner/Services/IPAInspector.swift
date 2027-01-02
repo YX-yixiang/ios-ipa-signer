@@ -68,8 +68,9 @@ enum IPAInspector {
             let path = bundleRoot + locale + ".lproj/InfoPlist.strings"
             guard let entry = archive.first(where: { $0.path == path }) else { continue }
             var data = Data()
-            guard (try? archive.extract(entry, consumer: { data.append($0) })) != nil,
-                  let values = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else {
+            do { _ = try archive.extract(entry) { data.append($0) } }
+            catch { continue }
+            guard let values = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else {
                 continue
             }
             if let name = clean(values["CFBundleDisplayName"] as? String)
