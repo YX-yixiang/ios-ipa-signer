@@ -10,15 +10,23 @@ final class AppLibraryStore: ObservableObject {
     init() { load() }
     func fileURL(for record: IPARecord) -> URL { AppPaths.library.appendingPathComponent(record.storedFileName) }
 
-    func importIPA(from sourceURL: URL) throws {
+    @discardableResult
+    func importIPA(from sourceURL: URL) throws -> IPARecord {
         let storedName = "\(UUID().uuidString).ipa"
         let destination = AppPaths.library.appendingPathComponent(storedName)
         try FileImportService.copy(from: sourceURL, to: destination)
         do {
             let inspection = try IPAInspector.inspect(destination)
             let values = try destination.resourceValues(forKeys: [.fileSizeKey])
+            let decodedFileName = sourceURL.lastPathComponent.removingPercentEncoding ?? sourceURL.lastPathComponent
+            let normalizedFileName = IPAInspector.repairText(decodedFileName)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let safeFileName = normalizedFileName.isEmpty ||
+                normalizedFileName.contains("�") ||
+                normalizedFileName.rangeOfCharacter(from: .controlCharacters) != nil
+                ? "\(inspection.displayName).ipa" : normalizedFileName
             let record = IPARecord(
-                id: UUID(), fileName: sourceURL.lastPathComponent, storedFileName: storedName,
+                id: UUID(), fileName: safeFileName, storedFileName: storedName,
                 displayName: inspection.displayName, bundleIdentifier: inspection.bundleIdentifier,
                 version: inspection.version, build: inspection.build, fileSize: Int64(values.fileSize ?? 0),
                 importedAt: Date(), executable: inspection.executable, minimumOSVersion: inspection.minimumOSVersion,
@@ -26,6 +34,7 @@ final class AppLibraryStore: ObservableObject {
             )
             apps.insert(record, at: 0)
             try save()
+            return record
         } catch {
             try? FileManager.default.removeItem(at: destination)
             throw error
