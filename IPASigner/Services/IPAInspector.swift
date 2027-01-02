@@ -41,7 +41,9 @@ enum IPAInspector {
         let bundleName = URL(fileURLWithPath: bundlePath).lastPathComponent
         let fallbackName = bundleName.hasSuffix(".app") ? String(bundleName.dropLast(4)) : url.deletingPathExtension().lastPathComponent
         let identifier = clean(plist["CFBundleIdentifier"] as? String) ?? "未知 Bundle ID"
-        let rawName = clean(plist["CFBundleDisplayName"] as? String)
+        let localizedName = localizedDisplayName(in: archive, bundleRoot: bundlePath)
+        let rawName = localizedName
+            ?? clean(plist["CFBundleDisplayName"] as? String)
             ?? clean(plist["CFBundleName"] as? String)
         let name = usableName(rawName) ?? usableName(clean(fallbackName)) ?? "未命名应用"
         let families = (plist["UIDeviceFamily"] as? [Int] ?? []).map { family in
@@ -59,6 +61,23 @@ enum IPAInspector {
             deviceFamilies: families.isEmpty ? "未知" : families,
             packageType: clean(plist["CFBundlePackageType"] as? String) ?? "APPL"
         )
+    }
+
+    private static func localizedDisplayName(in archive: Archive, bundleRoot: String) -> String? {
+        for locale in ["zh-Hans", "zh-Hant", "zh", "en"] {
+            let path = bundleRoot + locale + ".lproj/InfoPlist.strings"
+            guard let entry = archive.first(where: { $0.path == path }) else { continue }
+            var data = Data()
+            guard (try? archive.extract(entry, consumer: { data.append($0) })) != nil,
+                  let values = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else {
+                continue
+            }
+            if let name = clean(values["CFBundleDisplayName"] as? String)
+                ?? clean(values["CFBundleName"] as? String) {
+                return name
+            }
+        }
+        return nil
     }
 
     /// Repair the common UTF-8-bytes-read-as-Latin-1 mojibake pattern without
