@@ -3,7 +3,7 @@ name: Build iOS IPA
 on:
   workflow_dispatch:
   push:
-    branches: [v2-source, main, ios-signer-next, ios-signer-improvements]
+    branches: [v2-source, main, ios-signer-next, ios-signer-improvements, ios-signer-feature-completion]
     paths:
       - "IPASigner/**"
       - "scripts/**"
