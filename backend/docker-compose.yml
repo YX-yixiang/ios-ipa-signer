@@ -11,6 +11,8 @@ services:
       APP_VERSION: ${APP_VERSION:-1.0.0}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://sign.yixsc.cn}
       APPLE_ROOT_CA_PATH: /certs/AppleRootCA.pem
+      PROFILE_SIGNING_CERT_PATH: /certs/ProfileService.crt
+      PROFILE_SIGNING_KEY_PATH: /certs/ProfileService.key
       UDID_SESSION_TTL_SECONDS: ${UDID_SESSION_TTL_SECONDS:-600}
     volumes:
       - ./data:/data
