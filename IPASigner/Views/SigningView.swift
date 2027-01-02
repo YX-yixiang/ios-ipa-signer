@@ -144,7 +144,7 @@ struct SigningView: View {
                 do {
                     let result = try await Task.detached(priority: .userInitiated) {
                         try SigningService.sign(
-                            ipaURL: ipaURL, certificate: certificate,
+                            ipaURL: ipaURL, bundleIdentifier: app.bundleIdentifier, certificate: certificate,
                             p12Data: p12, profileData: profile, password: password
                         )
                     }.value
