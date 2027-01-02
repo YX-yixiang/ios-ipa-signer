@@ -12,6 +12,7 @@ struct SigningView: View {
     @State private var resultMessage: String?
     @State private var errorMessage: String?
     @State private var manifestURLText = ""
+    @State private var showingCertificateImport = false
 
     private var selectedCertificate: CertificateRecord? {
         store.certificates.first { $0.id == selectedCertificateID } ?? store.certificates.first
@@ -26,15 +27,25 @@ struct SigningView: View {
                     LabeledContent("版本", value: "\(app.version) (\(app.build))")
                 }
                 Section("签名证书") {
-                    Picker("证书", selection: $selectedCertificateID) {
-                        ForEach(store.certificates) { certificate in
-                            Text("\(certificate.displayName) · \(certificate.teamIdentifier)")
-                                .tag(Optional(certificate.id))
+                    if store.certificates.isEmpty {
+                        Text("尚未导入签名证书。")
+                            .foregroundStyle(.secondary)
+                        Button {
+                            showingCertificateImport = true
+                        } label: {
+                            Label("导入 P12 和描述文件", systemImage: "plus")
                         }
-                    }
-                    if let certificate = selectedCertificate {
-                        LabeledContent("描述文件授权", value: certificate.applicationIdentifier)
-                        LabeledContent("有效期至", value: certificate.expirationDescription)
+                    } else {
+                        Picker("证书", selection: $selectedCertificateID) {
+                            ForEach(store.certificates) { certificate in
+                                Text("\(certificate.displayName) · \(certificate.teamIdentifier)")
+                                    .tag(Optional(certificate.id))
+                            }
+                        }
+                        if let certificate = selectedCertificate {
+                            LabeledContent("描述文件授权", value: certificate.applicationIdentifier)
+                            LabeledContent("有效期至", value: certificate.expirationDescription)
+                        }
                     }
                 }
                 Section {
@@ -50,7 +61,7 @@ struct SigningView: View {
                     }
                     .disabled(isSigning || selectedCertificate == nil)
                 } footer: {
-                    Text("签名在 iPhone 本机完成。原始 IPA 不会被覆盖，签名结果会另存为新文件。")
+                    Text("签名在 iPhone 本机完成。原始 IPA 不会被覆盖，签名结果会另存为新文件。若修改过 Bundle ID，所选描述文件必须授权新的 Bundle ID。")
                 }
                 if let resultMessage {
                     Section("签名结果") {
@@ -63,7 +74,6 @@ struct SigningView: View {
                         }
                     }
                     Section {
-                        TextField("HTTPS manifest.plist 地址", text: $manifestURLText)
                         TextField("HTTPS manifest.plist 地址", text: $manifestURLText)
                             .textInputAutocapitalization(.never)
                             .keyboardType(.URL)
@@ -78,7 +88,7 @@ struct SigningView: View {
                     } header: {
                         Text("系统安装")
                     } footer: {
-                        Text("需要先把签名后的 IPA 和安装 manifest 托管到支持 HTTPS 的网站，再填写 manifest.plist 地址。iOS 会接管后续安装；仅凭 App 沙盒中的本地 IPA，第三方 App 不能直接静默安装。")
+                        Text("需要先把签名后的 IPA 和安装 manifest 托管到支持 HTTPS 的网站，再填写 manifest.plist 地址。iOS 会接管后续安装。")
                     }
                 }
             }
@@ -86,6 +96,9 @@ struct SigningView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("关闭") { dismiss() } } }
             .onAppear { selectedCertificateID = selectedCertificate?.id }
+            .sheet(isPresented: $showingCertificateImport) {
+                CertificateImportView().environmentObject(store)
+            }
             .alert("签名失败", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
                 Button("好", role: .cancel) { errorMessage = nil }
             } message: { Text(errorMessage ?? "") }
@@ -94,8 +107,7 @@ struct SigningView: View {
 
     private var isValidManifestURL: Bool {
         guard let url = URL(string: manifestURLText.trimmingCharacters(in: .whitespacesAndNewlines)),
-              url.scheme?.lowercased() == "https",
-              url.host != nil else { return false }
+              url.scheme?.lowercased() == "https", url.host != nil else { return false }
         return true
     }
 
@@ -132,11 +144,8 @@ struct SigningView: View {
                 do {
                     let result = try await Task.detached(priority: .userInitiated) {
                         try SigningService.sign(
-                            ipaURL: ipaURL,
-                            certificate: certificate,
-                            p12Data: p12,
-                            profileData: profile,
-                            password: password
+                            ipaURL: ipaURL, certificate: certificate,
+                            p12Data: p12, profileData: profile, password: password
                         )
                     }.value
                     outputURL = result.outputURL
