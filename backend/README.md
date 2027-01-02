@@ -6,24 +6,25 @@
 - `GET /health`：健康检查。
 - `GET /api/v1/app/version`、`GET /api/v1/app/announcements`：公开版本和公告。
 - `POST /api/v1/device/udid/sessions`：创建一次性设备识别会话。
-- `GET /api/v1/device/udid/profile/{session_id}?token=...`：下发 Apple Profile Service 描述文件。
-- `POST /api/v1/device/udid/profile/{session_id}?token=...`：接收设备签名属性，验证 CMS 签名和 Apple 根证书链及一次性 Challenge。
+- `GET /api/v1/device/udid/profile/{session_id}?token=...`：下发已签名的 Apple Profile Service 描述文件。
+- `POST /api/v1/device/udid/profile/{session_id}?token=...`：接收设备签名属性，验证 CMS 签名、Apple 根证书链和一次性 Challenge。
 - `GET /api/v1/device/udid/sessions/{session_id}?token=...`：App 查询识别结果。
 - 管理接口：`PUT /api/v1/admin/release`、`POST /api/v1/admin/announcements`、`GET /api/v1/admin/announcements`、`DELETE /api/v1/admin/announcements/{id}`。
 
 ## 启用真实 UDID 获取
-1. 下载 Apple 官方根证书：`curl -fL https://www.apple.com/certificateauthority/AppleRootCA.cer -o backend/certs/AppleRootCA.cer`
-2. 转换 PEM：`openssl x509 -inform DER -in backend/certs/AppleRootCA.cer -out backend/certs/AppleRootCA.pem`
-3. 确认证书来源和指纹；不要用自签名证书替代。后端缺少根证书时会拒绝验证，不会退化为信任客户端传入的 UDID。
-4. 设置 `PUBLIC_BASE_URL=https://sign.yixsc.cn`，并配置有效 HTTPS 反向代理到 `127.0.0.1:8000`。
-5. 执行 `docker compose up -d --build`，验证 `https://sign.yixsc.cn/health`。
-6. 在真实 iPhone 上完成“下载描述文件 → 设置中安装 → App 收到 UDID”的全流程测试。
+完整步骤见 [UDID_SETUP.md](UDID_SETUP.md)。关键要求：
+1. 从 Apple 官方证书站点下载 Apple Root CA，并转换为 PEM。
+2. 为 Profile Service 准备独立的描述文件签名证书和私钥。生产环境建议使用受信任 CA 签发的证书；自签名证书可能在 iPhone 上显示“未验证”提示。
+3. 确保容器内的 `appuser`（UID 10001）可以读取证书和私钥。
+4. 设置 `PUBLIC_BASE_URL=https://sign.yixsc.cn`，配置有效 HTTPS 反向代理并重建容器。
+5. 在真实 iPhone 上完成“下载描述文件 → 设置中安装 → App 收到 UDID”的全流程测试。
 
 设备只提交 UDID、系统版本和产品型号。会话使用随机 token 与一次性 challenge，默认 10 分钟过期。Profile Service 不启用 MDM 远程管理。识别完成后可在 iPhone“设置 → 通用 → VPN 与设备管理”移除临时描述文件。
 
 ## 部署和安全
 - 本 compose 只绑定 `127.0.0.1:8000`，不会占用公网端口。
-- IPA、P12、私钥和证书密码不上传后台；签名和文件管理仍在 iPhone 本机完成。
+- `backend/.env`、数据库、Apple Root CA、Profile Service 证书和私钥均已加入 Git 忽略规则，不应上传到仓库。
+- IPA、P12、应用签名私钥和证书密码不上传后台；签名和文件管理仍在 iPhone 本机完成。
 - UDID 会话过期后清理；应用核心功能不依赖后台在线。
 - 不建议部署在已停止安全维护的 CentOS 7 主机；优先使用受支持的 Ubuntu LTS、Rocky Linux 或 AlmaLinux。
-- Profile Service 的 CMS 证书链验证和安装回执仍必须在真实 iPhone 上验收后才能视为正式可用。
+- Profile Service 的 CMS 证书链验证和安装回执必须在真实 iPhone 上验收后才能视为正式可用。
