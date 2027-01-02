@@ -15,7 +15,7 @@ on:
     branches: [main]
 
 concurrency:
-  group: ios-ipa-signer-${{ github.workflow }}-${{ github.ref }}
+  group: ios-ipa-signer-${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 permissions:
