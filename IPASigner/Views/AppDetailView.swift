@@ -27,10 +27,12 @@ struct AppDetailView: View {
                     LabeledContent("包类型", value: app.packageType ?? "未读取")
                     LabeledContent("导入时间", value: app.importedAt.formatted(date: .abbreviated, time: .shortened))
                 }
-                Section("操作") {
+                Section {
                     Button { showingSigner = true } label: { Label("签名模式", systemImage: "signature") }
-                    .disabled(certificates.certificates.isEmpty)
+                        .disabled(certificates.certificates.isEmpty)
                     Button { showingPackageMode = true } label: { Label("制作包模式", systemImage: "shippingbox") }
+                } header: {
+                    Text("操作")
                 } footer: {
                     if certificates.certificates.isEmpty {
                         Text("尚未导入签名证书。签名模式需要先在“证书”页面导入 P12 和匹配的描述文件；制作包模式不需要证书。")
@@ -40,8 +42,14 @@ struct AppDetailView: View {
             .navigationTitle(app.displayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("关闭") { dismiss() } } }
-            .sheet(isPresented: $showingSigner) { SigningView(app: app, ipaURL: library.fileURL(for: app)) }
-            .sheet(isPresented: $showingPackageMode) { PackageModeView(sourceURL: library.fileURL(for: app)) }
+            .sheet(isPresented: $showingSigner) {
+                SigningView(app: app, ipaURL: library.fileURL(for: app))
+                    .environmentObject(certificates)
+            }
+            .sheet(isPresented: $showingPackageMode) {
+                PackageModeView()
+                    .environmentObject(library)
+            }
         }
     }
 }
