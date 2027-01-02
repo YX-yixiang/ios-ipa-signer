@@ -87,7 +87,7 @@ enum IPAInspector {
         let value = raw.precomposedStringWithCanonicalMapping
         let looksMojibake = ["Ã", "Â", "ä", "å", "æ", "ç", "è", "é"].contains { value.contains($0) }
             && !value.unicodeScalars.contains { (0x4E00...0x9FFF).contains(Int($0.value)) }
-        if looksMojibake, let latinBytes = value.data(using: .isoLatin1),
+        if looksMojibake, let latinBytes = value.data(using: .windowsCP1252) ?? value.data(using: .isoLatin1),
            let repaired = String(data: latinBytes, encoding: .utf8),
            !repaired.contains("�") {
             return repaired.precomposedStringWithCanonicalMapping
