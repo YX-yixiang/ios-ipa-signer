@@ -40,10 +40,10 @@ enum IPAInspector {
         let bundlePath = String(entry.path.dropLast("Info.plist".count))
         let bundleName = URL(fileURLWithPath: bundlePath).lastPathComponent
         let fallbackName = bundleName.hasSuffix(".app") ? String(bundleName.dropLast(4)) : url.deletingPathExtension().lastPathComponent
-        let identifier = nonEmpty(plist["CFBundleIdentifier"] as? String) ?? "未知 Bundle ID"
-        let name = nonEmpty(plist["CFBundleDisplayName"] as? String)
-            ?? nonEmpty(plist["CFBundleName"] as? String)
-            ?? fallbackName
+        let identifier = clean(plist["CFBundleIdentifier"] as? String) ?? "未知 Bundle ID"
+        let rawName = clean(plist["CFBundleDisplayName"] as? String)
+            ?? clean(plist["CFBundleName"] as? String)
+        let name = usableName(rawName) ?? usableName(clean(fallbackName)) ?? "未命名应用"
         let families = (plist["UIDeviceFamily"] as? [Int] ?? []).map { family in
             switch family { case 1: return "iPhone"; case 2: return "iPad"; default: return "其他(\(family))" }
         }.joined(separator: "、")
@@ -51,18 +51,40 @@ enum IPAInspector {
         return IPAInspection(
             displayName: name,
             bundleIdentifier: identifier,
-            version: nonEmpty(plist["CFBundleShortVersionString"] as? String) ?? "未知",
-            build: nonEmpty(plist["CFBundleVersion"] as? String) ?? "未知",
-            executable: nonEmpty(plist["CFBundleExecutable"] as? String) ?? "未知",
-            minimumOSVersion: nonEmpty(plist["MinimumOSVersion"] as? String) ?? "未知",
-            platform: (plist["DTPlatformName"] as? String) ?? "iOS",
+            version: clean(plist["CFBundleShortVersionString"] as? String) ?? "未知",
+            build: clean(plist["CFBundleVersion"] as? String) ?? "未知",
+            executable: clean(plist["CFBundleExecutable"] as? String) ?? "未知",
+            minimumOSVersion: clean(plist["MinimumOSVersion"] as? String) ?? "未知",
+            platform: clean(plist["DTPlatformName"] as? String) ?? "iOS",
             deviceFamilies: families.isEmpty ? "未知" : families,
-            packageType: (plist["CFBundlePackageType"] as? String) ?? "APPL"
+            packageType: clean(plist["CFBundlePackageType"] as? String) ?? "APPL"
         )
     }
 
-    private static func nonEmpty(_ value: String?) -> String? {
-        guard let value, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+    /// Repair the common UTF-8-bytes-read-as-Latin-1 mojibake pattern without
+    /// changing legitimate Chinese, Japanese, Korean, or ordinary English names.
+    static func repairText(_ raw: String) -> String {
+        let value = raw.precomposedStringWithCanonicalMapping
+        let looksMojibake = ["Ã", "Â", "ä", "å", "æ", "ç", "è", "é"].contains { value.contains($0) }
+            && !value.unicodeScalars.contains { (0x4E00...0x9FFF).contains(Int($0.value)) }
+        if looksMojibake, let latinBytes = value.data(using: .isoLatin1),
+           let repaired = String(data: latinBytes, encoding: .utf8),
+           !repaired.contains("�") {
+            return repaired.precomposedStringWithCanonicalMapping
+        }
+        return value
+    }
+
+    private static func clean(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let repaired = repairText(value).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !repaired.isEmpty, !repaired.contains("�"),
+              !repaired.hasPrefix("$("), !repaired.hasPrefix("${") else { return nil }
+        return repaired
+    }
+
+    private static func usableName(_ value: String?) -> String? {
+        guard let value, value.rangeOfCharacter(from: .controlCharacters) == nil else { return nil }
         return value
     }
 }
