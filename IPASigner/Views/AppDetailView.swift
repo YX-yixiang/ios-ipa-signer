@@ -27,16 +27,17 @@ struct AppDetailView: View {
                     LabeledContent("包类型", value: app.packageType ?? "未读取")
                     LabeledContent("导入时间", value: app.importedAt.formatted(date: .abbreviated, time: .shortened))
                 }
-                Section {
-                    Button { showingSigner = true } label: { Label("签名模式", systemImage: "signature") }
-                        .disabled(certificates.certificates.isEmpty)
-                    Button { showingPackageMode = true } label: { Label("制作包模式", systemImage: "shippingbox") }
-                } header: {
-                    Text("操作")
-                } footer: {
-                    if certificates.certificates.isEmpty {
-                        Text("尚未导入签名证书。签名模式需要先在“证书”页面导入 P12 和匹配的描述文件；制作包模式不需要证书。")
+                Section("应用操作") {
+                    Button { showingSigner = true } label: {
+                        Label("签名此应用", systemImage: "signature")
                     }
+                    Button { showingPackageMode = true } label: {
+                        Label("修改参数 / 制作 IPA", systemImage: "slider.horizontal.3")
+                    }
+                } footer: {
+                    Text(certificates.certificates.isEmpty
+                         ? "签名需要先导入 P12 和匹配的描述文件。修改参数可以先生成新的未签名 IPA。"
+                         : "可以直接选择证书签名，也可以先修改应用名称、Bundle ID、版本和 Build 后生成新的未签名 IPA。")
                 }
             }
             .navigationTitle(app.displayName)
@@ -47,8 +48,10 @@ struct AppDetailView: View {
                     .environmentObject(certificates)
             }
             .sheet(isPresented: $showingPackageMode) {
-                PackageModeView()
-                    .environmentObject(library)
+                NavigationStack {
+                    PackageModeView(app: app)
+                        .environmentObject(library)
+                }
             }
         }
     }
